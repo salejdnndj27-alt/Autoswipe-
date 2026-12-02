@@ -1,0 +1,30 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          mkdir proj
+          unzip -q "$(ls *.zip | head -n1)" -d proj
+          ROOT=$(dirname "$(find proj -name 'settings.gradle*' | head -n1)")
+          echo "ROOT=$PWD/$ROOT" >> $GITHUB_ENV
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build
+        working-directory: ${{ env.ROOT }}
+        run: |
+          if [ -f ./gradlew ]; then chmod +x gradlew; ./gradlew assembleDebug --no-daemon; else gradle assembleDebug --no-daemon; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoSwipe-APK
+          path: ${{ env.ROOT }}/app/build/outputs/apk/debug/*.apk
